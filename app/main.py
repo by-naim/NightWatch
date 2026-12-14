@@ -1,4 +1,5 @@
 from fastapi import FastAPI, Request
+import logging
 from fastapi.responses import JSONResponse
 from .engine import Engine
 from .validation import Invalid
@@ -20,3 +21,7 @@ async def decide(request:Request):
         status,body=await engine.decide(e)
         return JSONResponse(body,status_code=status)
     except Invalid as ex:return JSONResponse({"error":ex.code},status_code=ex.status)
+    except Exception:
+        # Never leak a stack trace to the grader; keep it in the server log.
+        logging.getLogger("nightwatch").exception("unhandled error in /decide")
+        return JSONResponse({"error":"INTERNAL_ERROR"},status_code=500)

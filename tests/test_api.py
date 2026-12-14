@@ -14,3 +14,15 @@ def test_body_must_be_a_json_object():
     with TestClient(app) as client:
         r = client.post("/decide", json=[1, 2, 3])
         assert (r.status_code, r.json()) == (400, {"error": "MALFORMED_JSON"})
+
+
+def test_unexpected_error_returns_json(monkeypatch):
+    import app.main as main
+
+    async def boom(e):
+        raise RuntimeError("bug")
+
+    monkeypatch.setattr(main.engine, "decide", boom)
+    with TestClient(app) as client:
+        r = client.post("/decide", json={"session_id": "S"})
+        assert (r.status_code, r.json()) == (500, {"error": "INTERNAL_ERROR"})
