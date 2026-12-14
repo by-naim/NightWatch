@@ -78,7 +78,10 @@ def local_condition(text):
         m=re.search(r"(?:sim (?:was )?swapped|sim swap was)\s+(\d+) minutes ago or less",p)
         if m:return leaf("f.mins_since_sim_swap","lte",int(m[1]))
         m=re.search(r"failed to log in\s+(\d+)\s+or more times in the\s+(\d+) minutes",p)
-        if m:return leaf(f"f.failed_logins_{m[2]}m","gte",int(m[1]))
+        if m:
+            # The keyword table names the 25-minute window f.failed_25m, not f.failed_logins_25m.
+            name="f.failed_25m" if m[2]=="25" else f"f.failed_logins_{m[2]}m"
+            return leaf(name,"gte",int(m[1]))
         m=re.search(r"(?:at least\s+(\d+)|(\d+)\s+or more)\s+outgoing payment.*?in the\s+(\d+)\s+minutes",p)
         if m:
             n=int(m[3]);return leaf("f.out_cnt_60m" if n==60 else f"f.out_count_{n}m","gte",int(m[1] or m[2]))

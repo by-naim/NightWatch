@@ -1,0 +1,20 @@
+from app.features import FEATURES
+from app.rules import compile_one, local_condition
+
+
+def rule(text, rid="R-1"):
+    return {"id": rid, "priority": 1, "enabled": True, "text": text}
+
+
+def test_failed_logins_25_minutes_uses_the_table_name():
+    c = local_condition("If the customer has failed to log in 3 or more times in the 25 minutes before this event, "
+                        "hold it for the analysts as an account takeover, and keep checking the rest.")
+    assert c == {"fact": "f.failed_25m", "op": "gte", "value": 3}
+    assert c["fact"] in FEATURES
+
+
+def test_failed_logins_other_windows():
+    for n in (20, 30, 45, 60):
+        c = local_condition(f"If the customer has failed to log in 2 or more times in the {n} minutes before this event, "
+                            "hold it for the analysts as an account takeover, and keep checking the rest.")
+        assert c["fact"] == f"f.failed_logins_{n}m" and c["fact"] in FEATURES
