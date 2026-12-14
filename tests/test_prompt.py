@@ -10,3 +10,8 @@ def test_prompt_lists_every_feature():
 def test_prompt_explains_operator_phrases():
     for phrase in ("or more", "or less", "is one of", "is none of", "ignoring case", "is missing or null"):
         assert phrase in SYSTEM_PROMPT
+
+
+def test_prompt_lists_enum_codes_and_typed_values():
+    for word in ("EXPAT_FAMILY", "INTERNAL", "60+", "the number 1", "counterparty.is_new eq true"):
+        assert word in SYSTEM_PROMPT

@@ -26,6 +26,12 @@ SYSTEM_PROMPT = (
     "  in: 'is one of ...' (JSON array, also for one element); not_in: 'is none of ...'\n"
     "  contains_any: 'contains any of these, ignoring case: ...' (JSON array of strings)\n"
     "  is_missing: 'is missing or null' (value null)\n"
+    "Values: numbers are JSON integers exactly as written; quoted text is a JSON string copied exactly "
+    "(case, spacing, unicode). When the text names a type ('the number 1', 'the string \"7000\"', "
+    "'the boolean true') use exactly that JSON type.\n"
+    "Enum words map to codes: rails NPSB BEFTN RTGS INTERNAL; segments STUDENT SALARIED BUSINESS ELDERLY "
+    "EXPAT_FAMILY GENERAL; age bands 18-25 26-35 36-45 46-59 60+; entry modes ONLINE POS; verdicts FRAUD LEGIT.\n"
+    "'it's a transfer to a payee they have never paid before' is one fact: counterparty.is_new eq true.\n"
     "Event fields: " + ", ".join("event." + x for x in sorted(EVENT_FIELDS)) +
     "\nBuiltins: " + ", ".join(sorted(BUILTINS)) +
     "\nFeatures (failed logins filter success=false; dev_big amount>=10000; small_card amount<=100; "
