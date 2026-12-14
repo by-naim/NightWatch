@@ -56,6 +56,22 @@ See .env.example. Set real keys only in the hosting platform's secret settings.
     docker build -t nightwatch .
     docker run --rm -p 8000:8000 nightwatch
 
+## Review fixes (December 2026)
+
+Each fix has a test in tests/.
+
+| Problem | Effect before | Fix |
+| --- | --- | --- |
+| Duplicate check compared received_at | A retry of the same event got 409 PAYLOAD_MISMATCH | received_at is ignored when matching duplicates |
+| NONE kept next to fraud reasons | reason_codes like ["NONE", "MULE_ACTIVITY"] | NONE only when no other reason is left |
+| Cancelled waiting request stayed queued | The night's queue could stall for good | The waiter is removed and the queue woken |
+| Ruleset shape not validated | SESSION_START without default crashed with 500 | MISSING_FIELD / INVALID_FIELD |
+| 25-minute failed-login window | Compiled to f.failed_logins_25m, which does not exist; rule never matched | f.failed_25m |
+| Reason picked from a set | A text naming two reason phrases could compile differently | The reason after the outcome words |
+| LLM fallback | Missing model name crashed, fenced JSON failed, rules compiled one by one | Clear error, tolerant parsing, parallel calls, cache by text |
+| Unexpected errors | Plain-text 500 | {"error": "INTERNAL_ERROR"} and a log line |
+| HEAD /health | 405 for uptime monitors | 200 |
+
 ## Important limitations / next steps
 
 This is a development baseline, not a validated contest submission. The deterministic English parser covers only a small subset of the published phrasing conventions, including the sample's core patterns. Expand and test it for arbitrary nesting, negation, typed comparisons, lists, enum phrases and all feature descriptions. Unsupported rules return 422 as specified. Optional OpenAI-compatible compiler needs RULE_LLM_API_KEY, RULE_LLM_MODEL and optionally RULE_LLM_BASE_URL set on the host; ChatGPT/Copilot coding subscriptions are not runtime API keys. Keep secrets out of Git.
