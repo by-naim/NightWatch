@@ -2,23 +2,26 @@
 
 Usage: python scripts/replay.py problem_set/Night_Watch_Night_0.json --url http://127.0.0.1:8000
 """
-import argparse, asyncio, json
+import argparse, asyncio, json, time
 from pathlib import Path
 import httpx
 
 async def replay(path,url):
     data=json.loads(Path(path).read_text())
     deliveries=data["deliveries"]
-    failures=[]
+    failures=[];slow=[]
     async with httpx.AsyncClient(base_url=url,timeout=8.5) as client:
         async def send(d):
+            t0=time.perf_counter()
             r=await client.post("/decide",json=d["event"])
+            took=time.perf_counter()-t0
+            if took>8:slow.append((d["event"]["seq"],round(took,2)))
             actual=r.json()
             expected=d["body"]
             diffs={k:(v,actual.get(k)) for k,v in expected.items() if k!="explanation" and actual.get(k)!=v}
             if r.status_code!=d["status"] or diffs:
                 failures.append((d["event"]["seq"],d["status"],r.status_code,diffs))
-            print(f"seq={d['event']['seq']} status={r.status_code} {'FAIL' if diffs or r.status_code!=d['status'] else 'OK'}")
+            print(f"seq={d['event']['seq']} status={r.status_code} {took*1000:.0f} ms {'FAIL' if diffs or r.status_code!=d['status'] else 'OK'}")
         i=0
         while i<len(deliveries):
             d=deliveries[i]
@@ -38,7 +41,8 @@ async def replay(path,url):
             await asyncio.gather(*tasks)
     print(f"{len(deliveries)-len(failures)}/{len(deliveries)} deliveries passed")
     for failure in failures:print(failure)
-    return not failures
+    if slow:print("over the 8 s limit:",slow)
+    return not failures and not slow
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("fixture");p.add_argument("--url",default="http://127.0.0.1:8000")
