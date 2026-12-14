@@ -51,7 +51,12 @@ def outcome(text):
     s=re.sub(r'"[^"]*"',"",text).lower().replace("’","'")
     m=re.search(r"\b(approve|hold|decline) it\b",s)
     if not m:raise ValueError("outcome")
-    reason=next((r for r in REASONS-{"NONE"} if re.search(r"\bas (?:an? )?"+r.lower().replace("_"," ")+r"\b",s)),None)
+    # Pick the reason named closest after the outcome verb; set order must not decide.
+    found=[]
+    for r in sorted(REASONS-{"NONE"}):
+        x=re.search(r"\bas (?:an? )?"+r.lower().replace("_"," ")+r"\b",s[m.end():])
+        if x:found.append((x.start(),r))
+    reason=min(found)[1] if found else None
     if reason is None and "no fraud reason" in s:reason="NONE"
     if reason is None:raise ValueError("reason")
     if "don't check any further rules" in s:stop=True

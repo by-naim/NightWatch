@@ -18,3 +18,11 @@ def test_failed_logins_other_windows():
         c = local_condition(f"If the customer has failed to log in 2 or more times in the {n} minutes before this event, "
                             "hold it for the analysts as an account takeover, and keep checking the rest.")
         assert c["fact"] == f"f.failed_logins_{n}m" and c["fact"] in FEATURES
+
+
+def test_reason_is_the_one_after_the_outcome():
+    from app.rules import outcome
+    text = ("If the memo mentions money sent as mule activity before, decline it as a social engineering scam, "
+            "and don't check any further rules.")
+    then, stop = outcome(text)
+    assert then["reason"] == "SOCIAL_ENGINEERING_SCAM" and then["decision"] == "DECLINE" and stop
