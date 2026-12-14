@@ -117,7 +117,8 @@ def llm_condition(text):
     key=os.getenv("RULE_LLM_API_KEY")
     if not key:raise ValueError("no configured compiler provider")
     base=os.getenv("RULE_LLM_BASE_URL","https://api.openai.com/v1").rstrip("/")
-    model=os.environ["RULE_LLM_MODEL"]
+    model=os.getenv("RULE_LLM_MODEL","").strip()
+    if not model:raise ValueError("RULE_LLM_MODEL is not set")
     data=json.dumps({"model":model,"messages":[{"role":"system","content":SYSTEM_PROMPT},{"role":"user","content":text}],"response_format":{"type":"json_object"},"temperature":0}).encode()
     req=urllib.request.Request(base+"/chat/completions",data=data,headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"})
     with urllib.request.urlopen(req,timeout=3) as r:

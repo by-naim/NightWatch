@@ -42,3 +42,12 @@ def test_amount_operators():
         c = local_condition(f"If the amount is {words}, hold it for the analysts as mule activity, "
                             "and keep checking the rest.")
         assert c == {"fact": "event.amount", "op": op, "value": 500}, words
+
+
+def test_llm_needs_a_model_name(monkeypatch):
+    import pytest
+    from app.rules import llm_condition
+    monkeypatch.setenv("RULE_LLM_API_KEY", "test-key")
+    monkeypatch.delenv("RULE_LLM_MODEL", raising=False)
+    with pytest.raises(ValueError, match="RULE_LLM_MODEL"):
+        llm_condition("anything")
