@@ -5,6 +5,15 @@ from .features import fact, time, OUT, IN, MONEY
 from .rules import compile_rules, match, names
 from .validation import Invalid,check
 
+def fingerprint(e):
+    """Payload identity for duplicate detection.
+
+    received_at is when the bank's gateway got this copy, so a retry of the same event
+    carries a new value. It must not turn a retry into PAYLOAD_MISMATCH.
+    """
+    body={k:v for k,v in e.items() if k!="received_at"}
+    return json.dumps(body,sort_keys=True,separators=(",",":"),ensure_ascii=False)
+
 def ack():return {"decision":"ACK","reason_codes":["NONE"],"matched_rules":[],"actions":[]}
 
 class Session:
@@ -69,7 +78,7 @@ class Session:
         self.history.append(e);self.events[e["seq"]]=e
         return status,body
     async def deliver(self,e):
-        n=e["seq"];payload=json.dumps(e,sort_keys=True,separators=(",",":"),ensure_ascii=False)
+        n=e["seq"];payload=fingerprint(e)
         async with self.changed:
             self.accounts(e)
             while True:

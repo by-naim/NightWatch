@@ -96,3 +96,13 @@ def test_isolation_and_failed_update():
         assert await eng.decide(update)==(422,{"error":"COMPILATION_FAILED"})
         assert (await eng.decide(transfer(4)))[1]["decision"]=="APPROVE"
     asyncio.run(run())
+
+def test_retry_with_new_received_at_is_a_duplicate():
+    async def run():
+        eng=Engine()
+        await eng.decide(start())
+        first=await eng.decide(transfer(2))
+        retry=transfer(2);retry["received_at"]="2026-12-10T22:02:05+06:00"
+        assert await eng.decide(retry)==first
+        assert eng.sessions["S-test"].balances["A-1"]==900
+    asyncio.run(run())
