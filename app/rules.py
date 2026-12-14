@@ -133,11 +133,28 @@ def parse_answer(content):
         obj=obj["when"]
     return obj
 
+def normalize(c):
+    """Repair small, unambiguous slips in LLM output before validation.
+
+    'is one of X' must carry a list even for one element, and is_missing has no value.
+    """
+    if not isinstance(c,dict):return c
+    if "fact" in c:
+        c=dict(c)
+        if c.get("op") in ("in","not_in","contains_any") and not isinstance(c.get("value"),list):
+            c["value"]=[c.get("value")]
+        if c.get("op")=="is_missing":c["value"]=None
+        return c
+    if "not" in c:return {"not":normalize(c["not"])}
+    for k in ("all","any"):
+        if k in c and isinstance(c[k],list):return {k:[normalize(x) for x in c[k]]}
+    return c
+
 def compile_one(rule):
     text=rule["text"]
     then,stop=outcome(text)
     try:condition=local_condition(text)
-    except ValueError:condition=llm_condition(text)
+    except ValueError:condition=normalize(llm_condition(text))
     validate(condition)
     return {"id":rule["id"],"when":condition,"then":then,"stop":stop}
 

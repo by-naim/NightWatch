@@ -59,3 +59,11 @@ def test_parse_answer_handles_fences_and_wrappers():
     assert parse_answer('{"fact": "event.amount", "op": "gte", "value": 5}') == leaf
     assert parse_answer('```json\n{"fact": "event.amount", "op": "gte", "value": 5}\n```') == leaf
     assert parse_answer('{"when": {"fact": "event.amount", "op": "gte", "value": 5}}') == leaf
+
+
+def test_normalize_wraps_single_values_for_list_operators():
+    from app.rules import normalize
+    c = normalize({"any": [{"fact": "event.rail", "op": "in", "value": "RTGS"},
+                           {"not": {"fact": "event.memo", "op": "is_missing", "value": "x"}}]})
+    assert c == {"any": [{"fact": "event.rail", "op": "in", "value": ["RTGS"]},
+                         {"not": {"fact": "event.memo", "op": "is_missing", "value": None}}]}
