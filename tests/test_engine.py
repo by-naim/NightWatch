@@ -156,3 +156,13 @@ def test_freeze_declines_later_payments():
         later=(await eng.decide(transfer(3,10)))[1]
         assert (later["decision"],later["reason_codes"])==("DECLINE",["ACCOUNT_FROZEN"])
     asyncio.run(run())
+
+def test_hold_capacity_resets_on_the_next_dhaka_hour():
+    async def run():
+        eng=Engine()
+        r={"id":"rule","priority":1,"enabled":True,"text":"If the amount is at least 100 Taka, hold it for the analysts as mule activity, and keep checking the rest."}
+        await eng.decide(start([r],capacity=1))
+        assert (await eng.decide(at(2,10)))[1]["decision"]=="HOLD"
+        assert (await eng.decide(at(3,59)))[1]["reason_codes"]==["HOLD_CAPACITY_EXCEEDED"]
+        assert (await eng.decide(at(4,0,hour=23)))[1]["decision"]=="HOLD"
+    asyncio.run(run())
