@@ -15,3 +15,8 @@ def test_prompt_explains_operator_phrases():
 def test_prompt_lists_enum_codes_and_typed_values():
     for word in ("EXPAT_FAMILY", "INTERNAL", "60+", "the number 1", "counterparty.is_new eq true"):
         assert word in SYSTEM_PROMPT
+
+
+def test_prompt_explains_grouping_and_undefined_keywords():
+    for word in ('"any"', '"not"', "on top of both of those", "undefined.<name>"):
+        assert word in SYSTEM_PROMPT
