@@ -166,3 +166,27 @@ def test_hold_capacity_resets_on_the_next_dhaka_hour():
         assert (await eng.decide(at(3,59)))[1]["reason_codes"]==["HOLD_CAPACITY_EXCEEDED"]
         assert (await eng.decide(at(4,0,hour=23)))[1]["decision"]=="HOLD"
     asyncio.run(run())
+
+def test_legit_verdict_on_internal_hold_credits_the_payee():
+    async def run():
+        eng=Engine()
+        r={"id":"rule","priority":1,"enabled":True,"text":"If the amount is at least 100 Taka, hold it for the analysts as mule activity, and keep checking the rest."}
+        await eng.decide(start([r]))
+        await eng.decide(transfer(2,300))
+        s=eng.sessions["S-test"]
+        assert (s.balances["A-1"],s.balances["A-2"])==(700,0)
+        await eng.decide(event(3,"ANALYST_VERDICT",ref_seq=2,verdict="LEGIT"))
+        assert (s.balances["A-1"],s.balances["A-2"])==(700,300)
+        assert "A-2" not in s.fraud
+    asyncio.run(run())
+
+def test_fraud_verdict_marks_the_payee():
+    async def run():
+        from app.features import fact
+        eng=Engine()
+        await eng.decide(start())
+        await eng.decide(transfer(2))
+        await eng.decide(event(3,"ANALYST_VERDICT",ref_seq=2,verdict="FRAUD"))
+        s=eng.sessions["S-test"]
+        assert fact("counterparty.confirmed_fraud",transfer(4),s) is True
+    asyncio.run(run())
