@@ -80,4 +80,4 @@ The documents do not clearly specify aggregation across conflicting matched deci
 
 ## AI disclosure
 
-ChatGPT assisted with architecture, initial source code and documentation. The team must review and validate the implementation, disclose any additional AI tools, and deploy before the deadline.
+ChatGPT assisted with architecture, initial source code and documentation. Claude assisted with the December review: finding the bugs listed above, the fixes, the tests and this documentation. Every change was run against the test suite and the Night 0 replay. The team must review and validate the implementation, disclose any additional AI tools, and deploy before the deadline.
