@@ -51,3 +51,11 @@ def test_llm_needs_a_model_name(monkeypatch):
     monkeypatch.delenv("RULE_LLM_MODEL", raising=False)
     with pytest.raises(ValueError, match="RULE_LLM_MODEL"):
         llm_condition("anything")
+
+
+def test_parse_answer_handles_fences_and_wrappers():
+    from app.rules import parse_answer
+    leaf = {"fact": "event.amount", "op": "gte", "value": 5}
+    assert parse_answer('{"fact": "event.amount", "op": "gte", "value": 5}') == leaf
+    assert parse_answer('```json\n{"fact": "event.amount", "op": "gte", "value": 5}\n```') == leaf
+    assert parse_answer('{"when": {"fact": "event.amount", "op": "gte", "value": 5}}') == leaf

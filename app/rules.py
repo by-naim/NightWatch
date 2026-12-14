@@ -122,7 +122,16 @@ def llm_condition(text):
     data=json.dumps({"model":model,"messages":[{"role":"system","content":SYSTEM_PROMPT},{"role":"user","content":text}],"response_format":{"type":"json_object"},"temperature":0}).encode()
     req=urllib.request.Request(base+"/chat/completions",data=data,headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"})
     with urllib.request.urlopen(req,timeout=3) as r:
-        return json.loads(json.load(r)["choices"][0]["message"]["content"])
+        return parse_answer(json.load(r)["choices"][0]["message"]["content"])
+
+def parse_answer(content):
+    """Read the model's JSON even if it is wrapped in a code fence or in {"when": ...}."""
+    s=content.strip()
+    s=re.sub(r"^```(?:json)?\s*|\s*```$","",s)
+    obj=json.loads(s)
+    if isinstance(obj,dict) and "when" in obj and not ({"fact","all","any","not"}&obj.keys()):
+        obj=obj["when"]
+    return obj
 
 def compile_one(rule):
     text=rule["text"]
