@@ -139,3 +139,20 @@ def test_cancelled_waiter_does_not_stall_the_night():
         status,body=await asyncio.wait_for(eng.decide(transfer(4)),1)
         assert status==200 and body["decision"]=="APPROVE"
     asyncio.run(run())
+
+def at(n,minute,hour=22):
+    e=transfer(n);ts=f"2026-12-10T{hour}:{minute:02}:00+06:00"
+    e["ts"]=e["received_at"]=ts
+    return e
+
+def test_freeze_declines_later_payments():
+    async def run():
+        eng=Engine()
+        r={"id":"big","priority":1,"enabled":True,"text":"If the amount is at least 500 Taka, decline it as an account takeover, freeze the account, and don't check any further rules."}
+        await eng.decide(start([r]))
+        first=(await eng.decide(transfer(2,600)))[1]
+        assert first["decision"]=="DECLINE" and first["actions"]==[{"type":"FREEZE","account_id":"A-1"}]
+        assert first["balance_after"]==1000
+        later=(await eng.decide(transfer(3,10)))[1]
+        assert (later["decision"],later["reason_codes"])==("DECLINE",["ACCOUNT_FROZEN"])
+    asyncio.run(run())
