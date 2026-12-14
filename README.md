@@ -38,6 +38,19 @@ GitHub Actions runs pytest on every push and pull request.
 - app/prompt.py: system prompt for the LLM fallback, built from the feature registry
 - scripts/replay.py: replays an organizer fixture against a running server
 
+## Configuration
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| PORT | 8000 | Port inside the container |
+| RULE_LLM_API_KEY | empty | Key for the optional LLM compiler; empty means local parser only |
+| RULE_LLM_BASE_URL | https://api.openai.com/v1 | Any OpenAI-compatible endpoint, e.g. https://generativelanguage.googleapis.com/v1beta/openai for Gemini |
+| RULE_LLM_MODEL | empty | Model name, required when a key is set |
+| RULE_LLM_TIMEOUT | 4 | Seconds for one LLM call |
+| RULE_COMPILE_TIMEOUT | 5.5 | Seconds for compiling a whole ruleset before answering 422 |
+
+See .env.example. Set real keys only in the hosting platform's secret settings.
+
 ## Container
 
     docker build -t nightwatch .
