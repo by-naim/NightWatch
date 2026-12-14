@@ -9,8 +9,24 @@ Initial executable baseline for RUET CSE FEST 2K27 BYTE CITY, Mission 01. Synthe
     pip install -r requirements-dev.txt
     uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
 
-GET /health returns {"status":"ok"}. POST /decide accepts one JSON event.
+GET or HEAD /health returns {"status":"ok"}. POST /decide accepts one JSON event.
 Use a single worker and a single replica because sessions are in memory.
+
+## Tests
+
+    python -m pytest -q
+    python scripts/replay.py problem_set/Night_Watch_Night_0.json --url http://127.0.0.1:8000
+    python scripts/replay.py problem_set/Night_Watch_Night_0.json --url http://127.0.0.1:8000 --suffix=-run2
+
+The replay prints each call's latency and fails on any answer slower than 8 s. Use --suffix to replay
+again on the same server; otherwise every answer comes from the duplicate cache.
+
+| Suite | Result |
+| --- | --- |
+| pytest (engine, rules, validation, prompt, API, a synthetic night through HTTP) | 39 passed |
+| Night 0 replay against a local server | 7 / 7, every call under 10 ms |
+
+GitHub Actions runs pytest on every push and pull request.
 
 ## Modules
 
