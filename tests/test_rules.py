@@ -32,3 +32,13 @@ def test_thousands_separator_in_amount():
     c = local_condition("If the amount is 50,000 Taka or more, hold it for the analysts as mule activity, "
                         "and keep checking the rest.")
     assert c == {"fact": "event.amount", "op": "gte", "value": 50000}
+
+
+def test_amount_operators():
+    cases = {"at least 500 Taka": "gte", "500 Taka or more": "gte", "more than 500 Taka": "gt",
+             "less than 500 Taka": "lt", "500 Taka or less": "lte", "no more than 500 Taka": "lte",
+             "exactly 500 Taka": "eq"}
+    for words, op in cases.items():
+        c = local_condition(f"If the amount is {words}, hold it for the analysts as mule activity, "
+                            "and keep checking the rest.")
+        assert c == {"fact": "event.amount", "op": op, "value": 500}, words

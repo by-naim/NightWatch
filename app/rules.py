@@ -92,10 +92,10 @@ def local_condition(text):
         m=re.search(r"(?:at least\s+(\d+)|(\d+)\s+or more)\s+outgoing payment.*?in the\s+(\d+)\s+minutes",p)
         if m:
             n=int(m[3]);return leaf("f.out_cnt_60m" if n==60 else f"f.out_count_{n}m","gte",int(m[1] or m[2]))
-        m=re.fullmatch(r"(?:the )?amount is (?:at least (\d+)(?: taka)?|(\d+)(?: taka)? or more|more than (\d+)(?: taka)?|less than (\d+)(?: taka)?|(\d+)(?: taka)? or less|no more than (\d+)(?: taka)?)",p)
+        m=re.fullmatch(r"(?:the )?amount is (?:at least (\d+)(?: taka)?|(\d+)(?: taka)? or more|more than (\d+)(?: taka)?|less than (\d+)(?: taka)?|(\d+)(?: taka)? or less|no more than (\d+)(?: taka)?|exactly (\d+)(?: taka)?)",p)
         if m:
             i=next(i for i,v in enumerate(m.groups()) if v is not None)
-            return leaf("event.amount",["gte","gte","gt","lt","lte","lte"][i],int(m.groups()[i]))
+            return leaf("event.amount",["gte","gte","gt","lt","lte","lte","eq"][i],int(m.groups()[i]))
         if p in ("it's a transfer","it is a transfer","this is a transfer"):return leaf("event.type","eq","TRANSFER")
         if p in ("all of an empty list of conditions are met, which is always true","all of an empty list of conditions are met"):return {"all":[]}
         raise ValueError("unsupported English: "+p)
