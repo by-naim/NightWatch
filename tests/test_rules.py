@@ -87,3 +87,20 @@ def test_llm_rules_compile_in_parallel_and_keep_order(monkeypatch):
     assert time.perf_counter() - t0 < 0.9
     assert [c["id"] for c in compiled] == ["R-0", "R-1", "R-2", "R-3"]
     assert [c["when"]["value"] for c in compiled] == [0, 1, 2, 3]
+
+
+def test_llm_answers_are_cached_by_text(monkeypatch):
+    import app.rules as rules_mod
+    calls = []
+
+    def fake_llm(text):
+        calls.append(text)
+        return {"fact": "undefined.score", "op": "gte", "value": 7}
+
+    monkeypatch.setattr(rules_mod, "llm_condition", fake_llm)
+    monkeypatch.setattr(rules_mod, "_cache", {})
+    text = "If the risk score is 7 or more, decline it as mule activity, and don't check any further rules."
+    first = rules_mod.compile_one(rule(text))
+    second = rules_mod.compile_one(rule(text, "R-2"))
+    assert len(calls) == 1
+    assert first["when"] == second["when"] and first["when"] is not second["when"]

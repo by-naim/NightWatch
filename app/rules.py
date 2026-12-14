@@ -1,5 +1,6 @@
 """Typed DSL evaluator and a conservative, extensible English compiler."""
 import json, re, os, unicodedata, urllib.request
+import copy, hashlib, threading
 from concurrent.futures import ThreadPoolExecutor
 from .prompt import SYSTEM_PROMPT
 
@@ -151,11 +152,23 @@ def normalize(c):
         if k in c and isinstance(c[k],list):return {k:[normalize(x) for x in c[k]]}
     return c
 
+_cache={};_cache_lock=threading.Lock()
+
+def condition_for(text):
+    """Local parser first; LLM answers are cached by the sha256 of the text."""
+    try:return local_condition(text)
+    except ValueError:pass
+    key=hashlib.sha256(text.encode("utf-8")).hexdigest()
+    with _cache_lock:hit=_cache.get(key)
+    if hit is None:
+        hit=normalize(llm_condition(text));validate(hit)
+        with _cache_lock:_cache[key]=hit
+    return copy.deepcopy(hit)
+
 def compile_one(rule):
     text=rule["text"]
     then,stop=outcome(text)
-    try:condition=local_condition(text)
-    except ValueError:condition=normalize(llm_condition(text))
+    condition=condition_for(text)
     validate(condition)
     return {"id":rule["id"],"when":condition,"then":then,"stop":stop}
 
