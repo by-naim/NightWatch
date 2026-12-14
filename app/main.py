@@ -6,8 +6,11 @@ from .validation import Invalid
 app=FastAPI(title="NightWatch")
 engine=Engine()
 
-@app.get("/health")
+@app.api_route("/health",methods=["GET","HEAD"])
 async def health():return {"status":"ok"}
+
+@app.api_route("/",methods=["GET","HEAD"])
+async def root():return {"service":"nightwatch","status":"ok"}
 
 @app.post("/decide")
 async def decide(request:Request):
