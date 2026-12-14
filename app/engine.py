@@ -63,7 +63,8 @@ class Session:
                 if hits:
                     # Assumption: strongest matched decision wins; reasons unique in evaluation order.
                     d=max((r["then"]["decision"] for r in hits),key={"APPROVE":0,"HOLD":1,"DECLINE":2}.get)
-                    reasons=list(dict.fromkeys(r["then"]["reason"] for r in hits))
+                    # NONE only means "no fraud reason"; keep it only when nothing else is left.
+                    reasons=[x for x in dict.fromkeys(r["then"]["reason"] for r in hits) if x!="NONE"] or ["NONE"]
                 else:d,reasons=self.default["decision"],[self.default["reason"]]
                 hour=time(e).replace(minute=0,second=0,microsecond=0)
                 if d=="HOLD" and self.used[hour]>=self.capacity:d,reasons="APPROVE",["HOLD_CAPACITY_EXCEEDED"]

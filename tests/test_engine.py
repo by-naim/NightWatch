@@ -106,3 +106,23 @@ def test_retry_with_new_received_at_is_a_duplicate():
         assert await eng.decide(retry)==first
         assert eng.sessions["S-test"].balances["A-1"]==900
     asyncio.run(run())
+
+def test_none_reason_is_dropped_next_to_a_fraud_reason():
+    async def run():
+        eng=Engine()
+        ok={"id":"a","priority":1,"enabled":True,"text":"If the amount is at least 1 Taka, approve it with no fraud reason, and keep checking the rest."}
+        mule={"id":"b","priority":2,"enabled":True,"text":"If the amount is at least 100 Taka, hold it for the analysts as mule activity, and keep checking the rest."}
+        await eng.decide(start([ok,mule]))
+        body=(await eng.decide(transfer(2)))[1]
+        assert body["decision"]=="HOLD"
+        assert body["reason_codes"]==["MULE_ACTIVITY"]
+        assert body["matched_rules"]==["a","b"]
+    asyncio.run(run())
+
+def test_only_none_reasons_stay_none():
+    async def run():
+        eng=Engine()
+        ok={"id":"a","priority":1,"enabled":True,"text":"If the amount is at least 1 Taka, approve it with no fraud reason, and keep checking the rest."}
+        await eng.decide(start([ok]))
+        assert (await eng.decide(transfer(2)))[1]["reason_codes"]==["NONE"]
+    asyncio.run(run())
