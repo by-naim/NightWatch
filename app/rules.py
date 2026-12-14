@@ -75,6 +75,8 @@ def local_condition(text):
     if ":" in s and "things" in s.split(":",1)[0]:s=s.split(":",1)[1]
     # Parenthetical event lists are descriptive, not logical grouping.
     s=re.sub(r"\([^()]*\)","",s).strip(" ,.")
+    # "50,000 Taka" -> "50000 Taka"; only digit groups, so list commas are untouched.
+    s=re.sub(r"(?<=\d),(?=\d{3}\b)","",s)
     s=re.sub(r",?\s+and on top of both of those\s+",", and ",s)
     def atom(p):
         p=p.strip(" ,.")

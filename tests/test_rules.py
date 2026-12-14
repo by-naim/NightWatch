@@ -26,3 +26,9 @@ def test_reason_is_the_one_after_the_outcome():
             "and don't check any further rules.")
     then, stop = outcome(text)
     assert then["reason"] == "SOCIAL_ENGINEERING_SCAM" and then["decision"] == "DECLINE" and stop
+
+
+def test_thousands_separator_in_amount():
+    c = local_condition("If the amount is 50,000 Taka or more, hold it for the analysts as mule activity, "
+                        "and keep checking the rest.")
+    assert c == {"fact": "event.amount", "op": "gte", "value": 50000}
