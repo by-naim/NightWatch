@@ -34,7 +34,9 @@ GitHub Actions runs pytest on every push and pull request.
 - app/validation.py: envelope and event validation
 - app/engine.py: per-session ordering, cache, ledger, holds and verdicts
 - app/features.py: built-in facts and history feature registry
-- app/rules.py: strict DSL evaluator, initial English patterns, optional LLM fallback
+- app/rules.py: strict DSL evaluator, initial English patterns, optional LLM fallback (parallel, cached)
+- app/prompt.py: system prompt for the LLM fallback, built from the feature registry
+- scripts/replay.py: replays an organizer fixture against a running server
 
 ## Container
 
