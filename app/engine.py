@@ -78,6 +78,14 @@ class Session:
                   "explanation":f"{d}: {', '.join(reasons)}; rules: {', '.join(matched)}; facts: {facts}"}
         self.history.append(e);self.events[e["seq"]]=e
         return status,body
+    def abandon(self,n,payload):
+        """Forget a waiting copy whose request was cancelled (client gone or timed out).
+
+        Without this its seq stays in pending forever: after a gap timeout the queue
+        jumps to it, nobody processes it, and every later event of the night waits.
+        """
+        if n not in self.cache and self.pending.get(n)==payload:
+            del self.pending[n];self.changed.notify_all()
     async def deliver(self,e):
         n=e["seq"];payload=fingerprint(e)
         async with self.changed:
@@ -103,6 +111,8 @@ class Session:
                     continue
                 try:await asyncio.wait_for(self.changed.wait(),remaining)
                 except asyncio.TimeoutError:pass
+                except asyncio.CancelledError:
+                    self.abandon(n,payload);raise
 
 class Engine:
     def __init__(self):self.sessions={}

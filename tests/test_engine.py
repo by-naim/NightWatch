@@ -126,3 +126,16 @@ def test_only_none_reasons_stay_none():
         await eng.decide(start([ok]))
         assert (await eng.decide(transfer(2)))[1]["reason_codes"]==["NONE"]
     asyncio.run(run())
+
+def test_cancelled_waiter_does_not_stall_the_night():
+    async def run():
+        eng=Engine()
+        await eng.decide(start())
+        waiting=asyncio.create_task(eng.decide(transfer(3)))
+        await asyncio.sleep(.01)
+        waiting.cancel()
+        await asyncio.gather(waiting,return_exceptions=True)
+        await eng.decide(transfer(2))
+        status,body=await asyncio.wait_for(eng.decide(transfer(4)),1)
+        assert status==200 and body["decision"]=="APPROVE"
+    asyncio.run(run())
