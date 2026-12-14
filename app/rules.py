@@ -1,5 +1,6 @@
 """Typed DSL evaluator and a conservative, extensible English compiler."""
 import json, re, os, unicodedata, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from .prompt import SYSTEM_PROMPT
 
 REASONS={"ACCOUNT_TAKEOVER","MULE_ACTIVITY","SOCIAL_ENGINEERING_SCAM","CARD_TESTING","DORMANT_REACTIVATION","NONE"}
@@ -159,4 +160,9 @@ def compile_one(rule):
     return {"id":rule["id"],"when":condition,"then":then,"stop":stop}
 
 def compile_rules(rules):
-    return [compile_one(r) for r in sorted(rules["rules"],key=lambda r:(r["priority"],r["id"])) if r["enabled"]]
+    active=[r for r in sorted(rules["rules"],key=lambda r:(r["priority"],r["id"])) if r["enabled"]]
+    if len(active)<2:return [compile_one(r) for r in active]
+    # Rules that need the LLM are network-bound; compile them side by side so a
+    # ruleset of several such rules still fits in the time budget. Order is kept.
+    with ThreadPoolExecutor(max_workers=min(8,len(active))) as pool:
+        return list(pool.map(compile_one,active))

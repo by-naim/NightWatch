@@ -67,3 +67,23 @@ def test_normalize_wraps_single_values_for_list_operators():
                            {"not": {"fact": "event.memo", "op": "is_missing", "value": "x"}}]})
     assert c == {"any": [{"fact": "event.rail", "op": "in", "value": ["RTGS"]},
                          {"not": {"fact": "event.memo", "op": "is_missing", "value": None}}]}
+
+
+def test_llm_rules_compile_in_parallel_and_keep_order(monkeypatch):
+    import time
+    import app.rules as rules_mod
+
+    def slow_llm(text):
+        time.sleep(0.3)
+        return {"fact": "undefined.score", "op": "gte", "value": int(text.split()[4])}
+
+    monkeypatch.setattr(rules_mod, "llm_condition", slow_llm)
+    texts = [f"If the score is {n} or more by the new model, hold it for the analysts as mule activity, "
+             "and keep checking the rest." for n in range(4)]
+    ruleset = {"default": {"decision": "APPROVE", "reason": "NONE"},
+               "rules": [{"id": f"R-{n}", "priority": n, "enabled": True, "text": t} for n, t in enumerate(texts)]}
+    t0 = time.perf_counter()
+    compiled = rules_mod.compile_rules(ruleset)
+    assert time.perf_counter() - t0 < 0.9
+    assert [c["id"] for c in compiled] == ["R-0", "R-1", "R-2", "R-3"]
+    assert [c["when"]["value"] for c in compiled] == [0, 1, 2, 3]
