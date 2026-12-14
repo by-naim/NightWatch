@@ -190,3 +190,28 @@ def test_fraud_verdict_marks_the_payee():
         s=eng.sessions["S-test"]
         assert fact("counterparty.confirmed_fraud",transfer(4),s) is True
     asyncio.run(run())
+
+def test_duplicate_of_a_waiting_event_gets_the_same_answer():
+    async def run():
+        eng=Engine()
+        await eng.decide(start())
+        a=asyncio.create_task(eng.decide(transfer(3,50)))
+        b=asyncio.create_task(eng.decide(transfer(3,50)))
+        await asyncio.sleep(.01)
+        await eng.decide(transfer(2,50))
+        ra,rb=await asyncio.gather(a,b)
+        assert ra==rb and ra[1]["balance_after"]==900
+    asyncio.run(run())
+
+def test_unknown_session_and_account():
+    async def run():
+        eng=Engine()
+        try:await eng.decide(transfer(2))
+        except Invalid as e:assert e.code=="UNKNOWN_SESSION"
+        else:raise AssertionError("unknown session accepted")
+        await eng.decide(start())
+        bad=transfer(2);bad["account_id"]="A-404"
+        try:await eng.decide(bad)
+        except Invalid as e:assert e.code=="UNKNOWN_ACCOUNT"
+        else:raise AssertionError("unknown account accepted")
+    asyncio.run(run())
