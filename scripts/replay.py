@@ -6,8 +6,11 @@ import argparse, asyncio, json, time
 from pathlib import Path
 import httpx
 
-async def replay(path,url):
+async def replay(path,url,suffix=""):
     data=json.loads(Path(path).read_text())
+    if suffix:
+        # Re-running against the same server would hit stored answers; rename the night.
+        for d in data["deliveries"]:d["event"]["session_id"]+=suffix
     deliveries=data["deliveries"]
     failures=[];slow=[]
     async with httpx.AsyncClient(base_url=url,timeout=8.5) as client:
@@ -46,5 +49,6 @@ async def replay(path,url):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("fixture");p.add_argument("--url",default="http://127.0.0.1:8000")
+    p.add_argument("--suffix",default="",help="append to session_id, e.g. -run2, to replay again on a running server")
     args=p.parse_args()
-    raise SystemExit(0 if asyncio.run(replay(args.fixture,args.url)) else 1)
+    raise SystemExit(0 if asyncio.run(replay(args.fixture,args.url,args.suffix)) else 1)
