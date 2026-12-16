@@ -96,3 +96,122 @@ def test_isolation_and_failed_update():
         assert await eng.decide(update)==(422,{"error":"COMPILATION_FAILED"})
         assert (await eng.decide(transfer(4)))[1]["decision"]=="APPROVE"
     asyncio.run(run())
+
+def test_retry_with_new_received_at_is_a_duplicate():
+    async def run():
+        eng=Engine()
+        await eng.decide(start())
+        first=await eng.decide(transfer(2))
+        retry=transfer(2);retry["received_at"]="2026-12-10T22:02:05+06:00"
+        assert await eng.decide(retry)==first
+        assert eng.sessions["S-test"].balances["A-1"]==900
+    asyncio.run(run())
+
+def test_none_reason_is_dropped_next_to_a_fraud_reason():
+    async def run():
+        eng=Engine()
+        ok={"id":"a","priority":1,"enabled":True,"text":"If the amount is at least 1 Taka, approve it with no fraud reason, and keep checking the rest."}
+        mule={"id":"b","priority":2,"enabled":True,"text":"If the amount is at least 100 Taka, hold it for the analysts as mule activity, and keep checking the rest."}
+        await eng.decide(start([ok,mule]))
+        body=(await eng.decide(transfer(2)))[1]
+        assert body["decision"]=="HOLD"
+        assert body["reason_codes"]==["MULE_ACTIVITY"]
+        assert body["matched_rules"]==["a","b"]
+    asyncio.run(run())
+
+def test_only_none_reasons_stay_none():
+    async def run():
+        eng=Engine()
+        ok={"id":"a","priority":1,"enabled":True,"text":"If the amount is at least 1 Taka, approve it with no fraud reason, and keep checking the rest."}
+        await eng.decide(start([ok]))
+        assert (await eng.decide(transfer(2)))[1]["reason_codes"]==["NONE"]
+    asyncio.run(run())
+
+def test_cancelled_waiter_does_not_stall_the_night():
+    async def run():
+        eng=Engine()
+        await eng.decide(start())
+        waiting=asyncio.create_task(eng.decide(transfer(3)))
+        await asyncio.sleep(.01)
+        waiting.cancel()
+        await asyncio.gather(waiting,return_exceptions=True)
+        await eng.decide(transfer(2))
+        status,body=await asyncio.wait_for(eng.decide(transfer(4)),1)
+        assert status==200 and body["decision"]=="APPROVE"
+    asyncio.run(run())
+
+def at(n,minute,hour=22):
+    e=transfer(n);ts=f"2026-12-10T{hour}:{minute:02}:00+06:00"
+    e["ts"]=e["received_at"]=ts
+    return e
+
+def test_freeze_declines_later_payments():
+    async def run():
+        eng=Engine()
+        r={"id":"big","priority":1,"enabled":True,"text":"If the amount is at least 500 Taka, decline it as an account takeover, freeze the account, and don't check any further rules."}
+        await eng.decide(start([r]))
+        first=(await eng.decide(transfer(2,600)))[1]
+        assert first["decision"]=="DECLINE" and first["actions"]==[{"type":"FREEZE","account_id":"A-1"}]
+        assert first["balance_after"]==1000
+        later=(await eng.decide(transfer(3,10)))[1]
+        assert (later["decision"],later["reason_codes"])==("DECLINE",["ACCOUNT_FROZEN"])
+    asyncio.run(run())
+
+def test_hold_capacity_resets_on_the_next_dhaka_hour():
+    async def run():
+        eng=Engine()
+        r={"id":"rule","priority":1,"enabled":True,"text":"If the amount is at least 100 Taka, hold it for the analysts as mule activity, and keep checking the rest."}
+        await eng.decide(start([r],capacity=1))
+        assert (await eng.decide(at(2,10)))[1]["decision"]=="HOLD"
+        assert (await eng.decide(at(3,59)))[1]["reason_codes"]==["HOLD_CAPACITY_EXCEEDED"]
+        assert (await eng.decide(at(4,0,hour=23)))[1]["decision"]=="HOLD"
+    asyncio.run(run())
+
+def test_legit_verdict_on_internal_hold_credits_the_payee():
+    async def run():
+        eng=Engine()
+        r={"id":"rule","priority":1,"enabled":True,"text":"If the amount is at least 100 Taka, hold it for the analysts as mule activity, and keep checking the rest."}
+        await eng.decide(start([r]))
+        await eng.decide(transfer(2,300))
+        s=eng.sessions["S-test"]
+        assert (s.balances["A-1"],s.balances["A-2"])==(700,0)
+        await eng.decide(event(3,"ANALYST_VERDICT",ref_seq=2,verdict="LEGIT"))
+        assert (s.balances["A-1"],s.balances["A-2"])==(700,300)
+        assert "A-2" not in s.fraud
+    asyncio.run(run())
+
+def test_fraud_verdict_marks_the_payee():
+    async def run():
+        from app.features import fact
+        eng=Engine()
+        await eng.decide(start())
+        await eng.decide(transfer(2))
+        await eng.decide(event(3,"ANALYST_VERDICT",ref_seq=2,verdict="FRAUD"))
+        s=eng.sessions["S-test"]
+        assert fact("counterparty.confirmed_fraud",transfer(4),s) is True
+    asyncio.run(run())
+
+def test_duplicate_of_a_waiting_event_gets_the_same_answer():
+    async def run():
+        eng=Engine()
+        await eng.decide(start())
+        a=asyncio.create_task(eng.decide(transfer(3,50)))
+        b=asyncio.create_task(eng.decide(transfer(3,50)))
+        await asyncio.sleep(.01)
+        await eng.decide(transfer(2,50))
+        ra,rb=await asyncio.gather(a,b)
+        assert ra==rb and ra[1]["balance_after"]==900
+    asyncio.run(run())
+
+def test_unknown_session_and_account():
+    async def run():
+        eng=Engine()
+        try:await eng.decide(transfer(2))
+        except Invalid as e:assert e.code=="UNKNOWN_SESSION"
+        else:raise AssertionError("unknown session accepted")
+        await eng.decide(start())
+        bad=transfer(2);bad["account_id"]="A-404"
+        try:await eng.decide(bad)
+        except Invalid as e:assert e.code=="UNKNOWN_ACCOUNT"
+        else:raise AssertionError("unknown account accepted")
+    asyncio.run(run())

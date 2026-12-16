@@ -36,6 +36,18 @@ EXTRA={
 "SALARY_CREDIT":"source","SESSION_END":"","SESSION_START":"","SIM_SWAP":"","TRANSFER":"device_id geo"}
 MONEY={"TRANSFER","MFS_CASHOUT","CARD_TXN","BILL_PAY","REMITTANCE_IN","SALARY_CREDIT"}
 
+DECISIONS={"APPROVE","HOLD","DECLINE"}
+REASONS={"ACCOUNT_TAKEOVER","MULE_ACTIVITY","SOCIAL_ENGINEERING_SCAM","CARD_TESTING","DORMANT_REACTIVATION","NONE"}
+
+def ruleset(obj,k):
+    """A ruleset: version, default outcome and a list of English rules."""
+    rs=field(obj,k,dict)
+    if "version" not in rs or rs["version"] is None:raise Invalid("MISSING_FIELD")
+    d=field(rs,"default",dict)
+    enum(d,"decision",DECISIONS);enum(d,"reason",REASONS)
+    for r in field(rs,"rules",list):
+        field(r,"id",str);field(r,"priority",int);field(r,"enabled",bool);field(r,"text",str)
+
 def check(e):
     if not isinstance(e,dict):raise Invalid("MALFORMED_JSON")
     field(e,"session_id",str);integer(e,"seq",1)
@@ -69,12 +81,12 @@ def check(e):
     if t=="LOGIN":field(e,"success",bool)
     if t=="ANALYST_VERDICT":
         integer(e,"ref_seq",1);enum(e,"verdict",{"FRAUD","LEGIT"})
-    if t=="RULES_UPDATE":field(e,"rules",dict)
+    if t=="RULES_UPDATE":ruleset(e,"rules")
     if t=="SESSION_START":
         if e["seq"]!=1:raise Invalid("INVALID_FIELD")
         c=field(e,"config",dict);timestamp(c,"night_start");timestamp(c,"night_end")
         integer(c,"hold_capacity_per_hour");integer(c,"gap_timeout_ms",1)
         for a in field(c,"accounts",list):
             strings(a,"account_id customer_id");integer(a,"balance")
-        field(c,"rules",dict)
+        ruleset(c,"rules")
     return e

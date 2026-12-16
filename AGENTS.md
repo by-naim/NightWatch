@@ -10,4 +10,4 @@ Priority:
 5. Clarify the unspecified aggregation of multiple conflicting matched rules with organizers; document the decision.
 6. Deploy one worker/replica, keep the service reachable through the full evaluation window, and submit only the tested commit before the deadline.
 
-Do not expose secrets, upload organizer files without authorization, invent fraud rules, or claim tests passed unless actually executed. Keep AI assistance disclosed in README. Do not push changes after submission locks.
+Run python -m pytest before every commit; CI runs it too. Do not expose secrets, upload organizer files without authorization, invent fraud rules, or claim tests passed unless actually executed. Keep AI assistance disclosed in README. Do not push changes after submission locks.
